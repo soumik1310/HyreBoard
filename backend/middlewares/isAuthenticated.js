@@ -16,7 +16,7 @@ const isAuthenticated = async (req, res, next) => {
                 success:false
             })
         };
-        req.id = decode.userId;
+        req.id = decode.userId;//storing the id for further use since its a middleware
         next();
     } catch (error) {
         console.log(error);

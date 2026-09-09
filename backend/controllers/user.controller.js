@@ -14,9 +14,12 @@ export const register = async (req, res) => {
                 success: false
             });
         };
-        const file = req.file;
-        const fileUri = getDataUri(file);
-        const cloudResponse = await cloudinary.uploader.upload(fileUri.content);
+        const file = req.file;//gets the multer object 
+        let cloudResponse
+        if(req.file){
+        const fileUri = getDataUri(file);//extraction from multer object and encoding into base64string
+        cloudResponse = await cloudinary.uploader.upload(fileUri.content);//sending the image to cloudinary
+        }
 
         const user = await User.findOne({ email });
         if (user) {
@@ -34,7 +37,7 @@ export const register = async (req, res) => {
             password: hashedPassword,
             role,
             profile:{
-                profilePhoto:cloudResponse.secure_url,
+                profilePhoto:cloudResponse? cloudResponse.secure_url:"",
             }
         });
 
@@ -78,7 +81,7 @@ export const login = async (req, res) => {
             })
         };
 
-        const tokenData = {
+        const tokenData = {//assigning user id as mongo id to make it unique basically used in payload
             userId: user._id
         }
         const token = await jwt.sign(tokenData, process.env.SECRET_KEY, { expiresIn: '1d' });
@@ -103,7 +106,7 @@ export const login = async (req, res) => {
 }
 export const logout = async (req, res) => {
     try {
-        return res.status(200).cookie("token", "", { maxAge: 0 }).json({
+        return res.status(200).cookie("token", "", { maxAge: 0 }).json({//Yhaa pe copy kiya hua token work krega ise redis se replace krr diyo january tk
             message: "Logged out successfully.",
             success: true
         })
@@ -122,7 +125,7 @@ export const updateProfile = async (req, res) => {
 
 
 
-        let skillsArray;
+        let skillsArray;//convert skills(string)to array
         if(skills){
             skillsArray = skills.split(",");
         }
@@ -151,7 +154,7 @@ export const updateProfile = async (req, res) => {
 
         await user.save();
 
-        user = {
+        user = {//return the new user
             _id: user._id,
             fullname: user.fullname,
             email: user.email,

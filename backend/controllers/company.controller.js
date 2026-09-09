@@ -14,7 +14,7 @@ export const registerCompany = async (req, res) => {
         let company = await Company.findOne({ name: companyName });
         if (company) {
             return res.status(400).json({
-                message: "You can't register same company.",
+                message: "Company name already existm.",
                 success: false
             })
         };
@@ -32,6 +32,8 @@ export const registerCompany = async (req, res) => {
         console.log(error);
     }
 }
+
+//this one route controller is for the recruiter to see all of its own listed companies
 export const getCompany = async (req, res) => {
     try {
         const userId = req.id; // logged in user id

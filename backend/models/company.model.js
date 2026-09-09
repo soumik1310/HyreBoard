@@ -18,7 +18,7 @@ const companySchema = new mongoose.Schema({
     logo:{
         type:String // URL to company logo
     },
-    userId:{
+    userId:{//which recruiter or user registered it
         type:mongoose.Schema.Types.ObjectId,
         ref:'User',
         required:true

@@ -12,7 +12,7 @@ export const applyJob = async (req, res) => {
             })
         };
         // check if the user has already applied for the job
-        const existingApplication = await Application.findOne({ job: jobId, applicant: userId });
+        const existingApplication = await Application.findOne({ job: jobId, applicant: userId });//This means: find one Application document where both job equals jobId AND applicant equals userId
 
         if (existingApplication) {
             return res.status(400).json({
@@ -36,7 +36,7 @@ export const applyJob = async (req, res) => {
         });
 
         job.applications.push(newApplication._id);
-        await job.save();
+        await job.save();           
         return res.status(201).json({
             message:"Job applied successfully.",
             success:true
