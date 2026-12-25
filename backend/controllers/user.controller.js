@@ -7,18 +7,17 @@ import cloudinary from "../utils/cloudinary.js";
 export const register = async (req, res) => {
     try {
         const { fullname, email, phoneNumber, password, role } = req.body;
-         
+
         if (!fullname || !email || !phoneNumber || !password || !role) {
             return res.status(400).json({
                 message: "Something is missing",
                 success: false
             });
         };
-        const file = req.file;//gets the multer object 
-        let cloudResponse
-        if(req.file){
-        const fileUri = getDataUri(file);//extraction from multer object and encoding into base64string
-        cloudResponse = await cloudinary.uploader.upload(fileUri.content);//sending the image to cloudinary
+        const file = req.file;
+        let cloudResponse;
+        if (file) {
+            cloudResponse = await cloudinary.uploader.upload(getDataUri(file).content);
         }
 
         const user = await User.findOne({ email });
@@ -37,7 +36,7 @@ export const register = async (req, res) => {
             password: hashedPassword,
             role,
             profile:{
-                profilePhoto:cloudResponse? cloudResponse.secure_url:"",
+                profilePhoto: cloudResponse ? cloudResponse.secure_url : "",
             }
         });
 
@@ -49,10 +48,11 @@ export const register = async (req, res) => {
         console.log(error);
     }
 }
+
 export const login = async (req, res) => {
     try {
         const { email, password, role } = req.body;
-        
+
         if (!email || !password || !role) {
             return res.status(400).json({
                 message: "Something is missing",
@@ -73,7 +73,6 @@ export const login = async (req, res) => {
                 success: false,
             })
         };
-        // check role is correct or not
         if (role !== user.role) {
             return res.status(400).json({
                 message: "Account doesn't exist with current role.",
@@ -81,10 +80,7 @@ export const login = async (req, res) => {
             })
         };
 
-        const tokenData = {//assigning user id as mongo id to make it unique basically used in payload
-            userId: user._id
-        }
-        const token = await jwt.sign(tokenData, process.env.SECRET_KEY, { expiresIn: '1d' });
+        const token = jwt.sign({ userId: user._id }, process.env.SECRET_KEY, { expiresIn: '1d' });
 
         user = {
             _id: user._id,
@@ -95,7 +91,12 @@ export const login = async (req, res) => {
             profile: user.profile
         }
 
-        return res.status(200).cookie("token", token, { maxAge: 1 * 24 * 60 * 60 * 1000, httpsOnly: true, sameSite: 'strict' }).json({
+        return res.status(200).cookie("token", token, {
+            maxAge: 1 * 24 * 60 * 60 * 1000,
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict'
+        }).json({
             message: `Welcome back ${user.fullname}`,
             user,
             success: true
@@ -104,9 +105,10 @@ export const login = async (req, res) => {
         console.log(error);
     }
 }
+
 export const logout = async (req, res) => {
     try {
-        return res.status(200).cookie("token", "", { maxAge: 0 }).json({//Yhaa pe copy kiya hua token work krega ise redis se replace krr diyo january tk
+        return res.status(200).cookie("token", "", { maxAge: 0 }).json({
             message: "Logged out successfully.",
             success: true
         })
@@ -114,22 +116,22 @@ export const logout = async (req, res) => {
         console.log(error);
     }
 }
+
 export const updateProfile = async (req, res) => {
     try {
         const { fullname, email, phoneNumber, bio, skills } = req.body;
-        
+
         const file = req.file;
-        // cloudinary ayega idhar
-        const fileUri = getDataUri(file);
-        const cloudResponse = await cloudinary.uploader.upload(fileUri.content);
+        let cloudResponse;
+        if (file) {
+            cloudResponse = await cloudinary.uploader.upload(getDataUri(file).content);
+        }
 
-
-
-        let skillsArray;//convert skills(string)to array
+        let skillsArray; // convert skills string to array
         if(skills){
             skillsArray = skills.split(",");
         }
-        const userId = req.id; // middleware authentication
+        const userId = req.id;
         let user = await User.findById(userId);
 
         if (!user) {
@@ -138,23 +140,20 @@ export const updateProfile = async (req, res) => {
                 success: false
             })
         }
-        // updating data
         if(fullname) user.fullname = fullname
         if(email) user.email = email
-        if(phoneNumber)  user.phoneNumber = phoneNumber
+        if(phoneNumber) user.phoneNumber = phoneNumber
         if(bio) user.profile.bio = bio
         if(skills) user.profile.skills = skillsArray
-      
-        // resume comes later here...
-        if(cloudResponse){
-            user.profile.resume = cloudResponse.secure_url // save the cloudinary url
-            user.profile.resumeOriginalName = file.originalname // Save the original file name
-        }
 
+        if(cloudResponse){
+            user.profile.resume = cloudResponse.secure_url
+            user.profile.resumeOriginalName = file.originalname
+        }
 
         await user.save();
 
-        user = {//return the new user
+        user = {
             _id: user._id,
             fullname: user.fullname,
             email: user.email,
