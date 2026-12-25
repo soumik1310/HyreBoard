@@ -35,7 +35,7 @@ export const register = async (req, res) => {
             phoneNumber,
             password: hashedPassword,
             role,
-            profile:{
+            profile: {
                 profilePhoto: cloudResponse ? cloudResponse.secure_url : "",
             }
         });
@@ -46,6 +46,7 @@ export const register = async (req, res) => {
         });
     } catch (error) {
         console.log(error);
+        return res.status(500).json({ message: "Signup failed.", success: false });
     }
 }
 
@@ -103,6 +104,7 @@ export const login = async (req, res) => {
         })
     } catch (error) {
         console.log(error);
+        return res.status(500).json({ message: "Login failed.", success: false });
     }
 }
 
@@ -121,34 +123,37 @@ export const updateProfile = async (req, res) => {
     try {
         const { fullname, email, phoneNumber, bio, skills } = req.body;
 
-        const file = req.file;
-        let cloudResponse;
-        if (file) {
-            cloudResponse = await cloudinary.uploader.upload(getDataUri(file).content);
-        }
-
-        let skillsArray; // convert skills string to array
-        if(skills){
-            skillsArray = skills.split(",");
-        }
-        const userId = req.id;
-        let user = await User.findById(userId);
-
+        let user = await User.findById(req.id);
         if (!user) {
             return res.status(400).json({
                 message: "User not found.",
                 success: false
             })
         }
-        if(fullname) user.fullname = fullname
-        if(email) user.email = email
-        if(phoneNumber) user.phoneNumber = phoneNumber
-        if(bio) user.profile.bio = bio
-        if(skills) user.profile.skills = skillsArray
 
-        if(cloudResponse){
-            user.profile.resume = cloudResponse.secure_url
-            user.profile.resumeOriginalName = file.originalname
+        const file = req.file;
+        const isImage = file?.mimetype.startsWith("image/");
+        if (isImage && file.size > 2 * 1024 * 1024) {
+            return res.status(400).json({ message: "Photo must be under 2 MB.", success: false });
+        }
+        let cloudResponse;
+        if (file) {
+            cloudResponse = await cloudinary.uploader.upload(getDataUri(file).content);
+        }
+
+        if (fullname) user.fullname = fullname
+        if (email) user.email = email
+        if (phoneNumber) user.phoneNumber = phoneNumber
+        if (bio) user.profile.bio = bio
+        if (skills) user.profile.skills = skills.split(",")
+
+        if (cloudResponse) {
+            if (isImage) {
+                user.profile.profilePhoto = cloudResponse.secure_url
+            } else {
+                user.profile.resume = cloudResponse.secure_url
+                user.profile.resumeOriginalName = file.originalname
+            }
         }
 
         await user.save();
@@ -163,11 +168,12 @@ export const updateProfile = async (req, res) => {
         }
 
         return res.status(200).json({
-            message:"Profile updated successfully.",
+            message: "Profile updated successfully.",
             user,
-            success:true
+            success: true
         })
     } catch (error) {
         console.log(error);
+        return res.status(500).json({ message: "Profile update failed.", success: false });
     }
 }

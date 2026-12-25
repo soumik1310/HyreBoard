@@ -12,28 +12,37 @@ import { useDispatch, useSelector } from 'react-redux'
 import { setLoading, setUser } from '@/redux/authSlice'
 import { Loader2 } from 'lucide-react'
 
+const validate = ({ email, password, role }) => {
+    const errors = {};
+    if (!email.trim()) errors.email = "Email is required";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) errors.email = "Enter a valid email address";
+    if (!password) errors.password = "Password is required";
+    if (!role) errors.role = "Select Student or Recruiter";
+    return errors;
+}
+
 const Login = () => {
-    const [input, setInput] = useState({
-        email: "",
-        password: "",
-        role: "",
-    });
-    const { loading,user } = useSelector(store => store.auth);
+    const [input, setInput] = useState({ email: "", password: "", role: "" });
+    const [errors, setErrors] = useState({});
+    const { loading, user } = useSelector(store => store.auth);
     const navigate = useNavigate();
     const dispatch = useDispatch();
 
     const changeEventHandler = (e) => {
         setInput({ ...input, [e.target.name]: e.target.value });
+        setErrors({ ...errors, [e.target.name]: "" });
     }
 
     const submitHandler = async (e) => {
         e.preventDefault();
+        const found = validate(input);
+        setErrors(found);
+        if (Object.keys(found).length > 0) return;
+
         try {
             dispatch(setLoading(true));
-            const res = await axios.post(`${USER_API_END_POINT}/login`, input, {
-                headers: {
-                    "Content-Type": "application/json"
-                },
+            const res = await axios.post(`${USER_API_END_POINT}/login`, { ...input, email: input.email.trim() }, {
+                headers: { "Content-Type": "application/json" },
                 withCredentials: true,
             });
             if (res.data.success) {
@@ -43,71 +52,68 @@ const Login = () => {
             }
         } catch (error) {
             console.log(error);
-            toast.error(error.response.data.message);
+            toast.error(error.response?.data?.message || "Cannot reach the server. Please try again.");
         } finally {
             dispatch(setLoading(false));
         }
     }
-    useEffect(()=>{
-        if(user){
-            navigate("/");
-        }
-    },[])
+
+    useEffect(() => {
+        if (user) navigate("/");
+    }, [])
+
     return (
         <div>
             <Navbar />
             <div className='flex items-center justify-center max-w-7xl mx-auto'>
-                <form onSubmit={submitHandler} className='w-1/2 border border-gray-200 rounded-md p-4 my-10'>
+                <form onSubmit={submitHandler} noValidate className='w-1/2 border border-gray-200 rounded-md p-4 my-10'>
                     <h1 className='font-bold text-xl mb-5'>Login</h1>
                     <div className='my-2'>
-                        <Label>Email</Label>
+                        <Label htmlFor="email">Email</Label>
                         <Input
+                            id="email"
                             type="email"
-                            value={input.email}
                             name="email"
+                            value={input.email}
                             onChange={changeEventHandler}
-                            placeholder="soumik@gmail.com"
+                            placeholder="Enter your email"
                         />
+                        {errors.email && <p className='text-sm text-red-600 mt-1'>{errors.email}</p>}
                     </div>
 
                     <div className='my-2'>
-                        <Label>Password</Label>
+                        <Label htmlFor="password">Password</Label>
                         <Input
+                            id="password"
                             type="password"
-                            value={input.password}
                             name="password"
+                            value={input.password}
                             onChange={changeEventHandler}
-                            placeholder="soumik1234"
+                            placeholder="Enter your password"
                         />
+                        {errors.password && <p className='text-sm text-red-600 mt-1'>{errors.password}</p>}
                     </div>
-                    <div className='flex items-center justify-between'>
-                        <RadioGroup className="flex items-center gap-4 my-5">
-                            <div className="flex items-center space-x-2">
-                                <Input
+
+                    <RadioGroup className="flex items-center gap-4 mt-5">
+                        {["student", "recruiter"].map((role) => (
+                            <label key={role} className="flex items-center gap-2 cursor-pointer text-sm font-medium capitalize">
+                                <input
                                     type="radio"
                                     name="role"
-                                    value="student"
-                                    checked={input.role === 'student'}
+                                    value={role}
+                                    checked={input.role === role}
                                     onChange={changeEventHandler}
-                                    className="cursor-pointer"
                                 />
-                                <Label htmlFor="r1">Student</Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <Input
-                                    type="radio"
-                                    name="role"
-                                    value="recruiter"
-                                    checked={input.role === 'recruiter'}
-                                    onChange={changeEventHandler}
-                                    className="cursor-pointer"
-                                />
-                                <Label htmlFor="r2">Recruiter</Label>
-                            </div>
-                        </RadioGroup>
-                    </div>
+                                {role}
+                            </label>
+                        ))}
+                    </RadioGroup>
+                    {errors.role && <p className='text-sm text-red-600 mt-1'>{errors.role}</p>}
+
                     {
-                        loading ? <Button className="w-full my-4"> <Loader2 className='mr-2 h-4 w-4 animate-spin' /> Please wait </Button> : <Button type="submit" className="w-full my-4">Login</Button>
+                        loading
+                            ? <Button disabled className="w-full my-4"><Loader2 className='mr-2 h-4 w-4 animate-spin' /> Please wait</Button>
+                            : <Button type="submit" className="w-full my-4">Login</Button>
                     }
                     <span className='text-sm'>Don't have an account? <Link to="/signup" className='text-blue-600'>Signup</Link></span>
                 </form>
