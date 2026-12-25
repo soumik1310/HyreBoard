@@ -33,6 +33,11 @@ const Login = () => {
         setErrors({ ...errors, [e.target.name]: "" });
     }
 
+    const fillDemo = () => {
+        setInput({ email: "demo@gmail.com", password: "demo@1234", role: "student" });
+        setErrors({});
+    }
+
     const submitHandler = async (e) => {
         e.preventDefault();
         const found = validate(input);
@@ -68,6 +73,9 @@ const Login = () => {
             <div className='flex items-center justify-center max-w-7xl mx-auto'>
                 <form onSubmit={submitHandler} noValidate className='w-1/2 border border-gray-200 rounded-md p-4 my-10'>
                     <h1 className='font-bold text-xl mb-5'>Login</h1>
+                    <Button type="button" variant="outline" className="w-full mb-3" onClick={fillDemo}>
+                        Use demo account
+                    </Button>
                     <div className='my-2'>
                         <Label htmlFor="email">Email</Label>
                         <Input
