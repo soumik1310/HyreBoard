@@ -12,7 +12,8 @@ import { APPLICATION_API_END_POINT } from '@/utils/constant'
 const Job = ({job}) => {
     const navigate = useNavigate();
     const { user } = useSelector(store => store.auth);
-    const [applied, setApplied] = useState(false);
+    const [justApplied, setApplied] = useState(false);
+    const applied = justApplied || job?.applications?.some(application => application.applicant === user?._id);
     const [applying, setApplying] = useState(false);
 
     const applyHandler = async () => {

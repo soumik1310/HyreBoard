@@ -57,6 +57,9 @@ export const getAllJobs = async (req, res) => {
         };
         const jobs = await Job.find(query).populate({
             path: "company"
+        }).populate({
+            path: "applications",
+            select: "applicant"
         }).sort({ createdAt: -1 }); // newest first
         if (!jobs) {
             return res.status(404).json({
