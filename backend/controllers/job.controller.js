@@ -14,6 +14,16 @@ export const postJob = async (req, res) => {
             })
         };
 
+        const inRange = (value, min, max) => Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max;
+        if (!(Number(salary) > 0 && inRange(salary, 0, 500))
+            || !(inRange(experience, 0, 40) && Number.isInteger(Number(experience)))
+            || !(inRange(position, 1, 1000) && Number.isInteger(Number(position)))) {
+            return res.status(400).json({
+                message: "Check salary, experience and number of positions.",
+                success: false
+            });
+        }
+
         // recruiters can post only under their own company
         const ownsCompany = await Company.exists({ _id: companyId, userId });
         if (!ownsCompany) {
@@ -42,6 +52,7 @@ export const postJob = async (req, res) => {
         });
     } catch (error) {
         console.log(error);
+        return res.status(500).json({ message: "Could not post the job.", success: false });
     }
 }
 

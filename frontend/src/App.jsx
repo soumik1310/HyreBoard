@@ -7,10 +7,9 @@ import Jobs from './components/Jobs'
 import Browse from './components/Browse'
 import Profile from './components/Profile'
 import JobDescription from './components/JobDescription'
-import Companies from './components/admin/Companies'
+import Dashboard from './components/admin/Dashboard'
 import CompanyCreate from './components/admin/CompanyCreate'
 import CompanySetup from './components/admin/CompanySetup'
-import AdminJobs from "./components/admin/AdminJobs";
 import PostJob from './components/admin/PostJob'
 import Applicants from './components/admin/Applicants'
 import ProtectedRoute from './components/admin/ProtectedRoute'
@@ -48,7 +47,7 @@ const appRouter = createBrowserRouter([
   // admin ke liye yha se start hoga
   {
     path:"/admin/companies",
-    element: <ProtectedRoute><Companies/></ProtectedRoute>
+    element: <ProtectedRoute><Dashboard/></ProtectedRoute>
   },
   {
     path:"/admin/companies/create",
@@ -60,7 +59,7 @@ const appRouter = createBrowserRouter([
   },
   {
     path:"/admin/jobs",
-    element:<ProtectedRoute><AdminJobs/></ProtectedRoute> 
+    element:<ProtectedRoute><Dashboard/></ProtectedRoute> 
   },
   {
     path:"/admin/jobs/create",

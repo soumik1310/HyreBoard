@@ -1,5 +1,6 @@
 import { Company } from "../models/company.model.js";
 import getDataUri from "../utils/datauri.js";
+import { Job } from "../models/job.model.js";
 import cloudinary from "../utils/cloudinary.js";
 
 export const registerCompany = async (req, res) => {
@@ -101,5 +102,23 @@ export const updateCompany = async (req, res) => {
 
     } catch (error) {
         console.log(error);
+    }
+}
+
+// only the owner can delete, and only a company with no jobs
+export const deleteCompany = async (req, res) => {
+    try {
+        const company = await Company.findOne({ _id: req.params.id, userId: req.id });
+        if (!company) {
+            return res.status(404).json({ message: "Company not found.", success: false });
+        }
+        if (await Job.exists({ company: company._id })) {
+            return res.status(400).json({ message: "This company has jobs, so it can't be deleted.", success: false });
+        }
+        await company.deleteOne();
+        return res.status(200).json({ message: "Company deleted.", success: true });
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({ message: "Delete failed.", success: false });
     }
 }
