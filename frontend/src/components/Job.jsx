@@ -1,13 +1,37 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Button } from './ui/button'
 import { Bookmark } from 'lucide-react'
 import { Avatar, AvatarImage } from './ui/avatar'
 import { Badge } from './ui/badge'
 import { useNavigate } from 'react-router-dom'
+import axios from 'axios'
+import { toast } from 'sonner'
+import { useSelector } from 'react-redux'
+import { APPLICATION_API_END_POINT } from '@/utils/constant'
 
 const Job = ({job}) => {
     const navigate = useNavigate();
-    // const jobId = "lsekdhjgdsnfvsdkjf";
+    const { user } = useSelector(store => store.auth);
+    const [applied, setApplied] = useState(false);
+    const [applying, setApplying] = useState(false);
+
+    const applyHandler = async () => {
+        if (!user) return navigate('/login');
+        try {
+            setApplying(true);
+            const res = await axios.get(`${APPLICATION_API_END_POINT}/apply/${job?._id}`, { withCredentials: true });
+            if (res.data.success) {
+                setApplied(true);
+                toast.success(res.data.message);
+            }
+        } catch (error) {
+            const message = error.response?.data?.message || "Could not apply. Please try again.";
+            if (message.startsWith("You have already applied")) setApplied(true);
+            toast.error(message);
+        } finally {
+            setApplying(false);
+        }
+    }
 
     const daysAgoFunction = (mongodbTime) => {
         const createdAt = new Date(mongodbTime);
@@ -46,7 +70,11 @@ const Job = ({job}) => {
             </div>
             <div className='flex items-center gap-4 mt-4'>
                 <Button onClick={()=> navigate(`/description/${job?._id}`)} variant="outline">Details</Button>
-                <Button className="bg-[#7209b7]">Save For Later</Button>
+                {user?.role !== 'recruiter' && (
+                    <Button onClick={applyHandler} disabled={applied || applying} className="bg-[#7209b7] hover:bg-[#5f32ad]">
+                        {applied ? 'Applied' : applying ? 'Applying...' : 'Apply'}
+                    </Button>
+                )}
             </div>
         </div>
     )
